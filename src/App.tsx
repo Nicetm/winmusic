@@ -26,7 +26,9 @@ import { useLibrary, type NamedList } from './hooks/useLibrary'
 import { useAudioEngine } from './hooks/useAudioEngine'
 import { useDropFiles } from './hooks/useDropFiles'
 import { useRainbowAccent } from './hooks/useRainbowAccent'
-import { buildTracks } from './utils/media'
+import { buildTracks, sourceUrl } from './utils/media'
+import { DjMixer, type DjMixerHandle } from './components/dj/DjMixer'
+import type { DeckId } from './audio/djDeck'
 import { useT } from './i18n'
 
 const FADE_STEPS = [0, 2, 4, 6]
@@ -64,19 +66,6 @@ interface StreamInfo {
 interface CrossfadeState {
   phase: 'idle' | 'prepared' | 'done'
   timer: number | null
-}
-
-/** URL de reproduccion de una pista, empezando en `startAt` si es un stream. */
-function sourceUrl(track: Track, startAt: number, streamed: boolean, audioOnly = false): string {
-  const start = Math.floor(startAt)
-  if (track.source === 'youtube' && track.videoId) {
-    const params = new URLSearchParams()
-    if (start > 0) params.set('t', String(start))
-    if (track.kind === 'video' && !audioOnly) params.set('v', '1')
-    const query = params.toString()
-    return `wmedia://youtube/${track.videoId}${query ? `?${query}` : ''}`
-  }
-  return streamed && start > 0 ? `${track.url}?t=${start}` : track.url
 }
 
 export default function App() {
@@ -936,6 +925,26 @@ export default function App() {
     [playlist, library, listName, t],
   )
 
+  // Modo DJ: la ventana se agranda y el reproductor se cambia por dos platos
+  // con su propio audio; la musica normal se pausa para no sonar encima.
+  const [djMode, setDjMode] = useState(false)
+  const djRef = useRef<DjMixerHandle | null>(null)
+  const toggleDj = useCallback(() => {
+    const next = !djMode
+    if (next) enginePause()
+    setDjMode(next)
+    void window.winmusic.setDj(next)
+  }, [djMode, enginePause])
+  const resolveTrack = useCallback((id: string) => tracksRef.current.find((tr) => tr.id === id), [])
+  const loadToDeck = useCallback((index: number, deck: DeckId) => {
+    const track = tracksRef.current[index]
+    if (track) djRef.current?.load(deck, track)
+  }, [])
+  const loadFreeDeck = useCallback((index: number) => {
+    const track = tracksRef.current[index]
+    if (track) djRef.current?.loadFree(track)
+  }, [])
+
   // Modo mini: barra compacta siempre encima de las demas ventanas.
   const toggleMini = useCallback(() => {
     const next = !mini
@@ -948,7 +957,8 @@ export default function App() {
   const { setVolume, volume } = engine
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey) return
+      // En modo DJ los atajos actuarian sobre el reproductor normal, oculto.
+      if (djMode || e.ctrlKey || e.altKey || e.metaKey) return
       // Con un dialogo abierto (Acerca de, confirmaciones) no actuan los atajos.
       if (document.querySelector('.dialog')) return
       const target = e.target as HTMLElement | null
@@ -977,18 +987,19 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [handleToggle, seekTo, position, setVolume, volume])
+  }, [djMode, handleToggle, seekTo, position, setVolume, volume])
 
   // Teclas multimedia del teclado (llegan desde el main aunque no haya foco).
   useEffect(
     () =>
       window.winmusic.onMediaCommand((command) => {
+        if (djMode) return
         if (command === 'playpause') handleToggle()
         else if (command === 'next') handleNext(true)
         else if (command === 'prev') handlePrev()
         else handleStop()
       }),
-    [handleToggle, handleNext, handlePrev, handleStop],
+    [djMode, handleToggle, handleNext, handlePrev, handleStop],
   )
 
   const toggleFullscreen = useCallback(async () => {
@@ -1000,9 +1011,12 @@ export default function App() {
 
   return (
     <div className={`app${mini ? ' app--mini' : ''}`}>
-      <TitleBar title={current?.name ?? t('win.noPlayback')} />
+      <TitleBar title={djMode ? t('dj.title') : (current?.name ?? t('win.noPlayback'))} />
 
-      <div ref={stageRef} className={`stage${isVideo ? ' stage--video' : ''}`}>
+      {djMode && <DjMixer ref={djRef} resolveTrack={resolveTrack} onExit={toggleDj} />}
+
+      {/* El elemento de video sigue montado en modo DJ: el motor de audio esta ligado a el. */}
+      <div ref={stageRef} className={`stage${isVideo ? ' stage--video' : ''}`} hidden={djMode}>
         <video
           ref={mediaRef}
           className="stage__media"
@@ -1040,7 +1054,7 @@ export default function App() {
         )}
       </div>
 
-      <div className="panel">
+      <div className="panel" hidden={djMode}>
         <div className="panel__seekrow">
           <SeekBar currentTime={position} duration={effectiveDuration} onSeek={seekTo} />
           <VolumeControl
@@ -1100,6 +1114,14 @@ export default function App() {
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
             </button>
             <button
+              className="controls__btn controls__btn--hide-mini"
+              onClick={toggleDj}
+              aria-label={t('dj.enter')}
+              title={t('dj.enter')}
+            >
+              <Icon name="dj" />
+            </button>
+            <button
               className={`controls__btn${mini ? ' is-active' : ''}`}
               onClick={toggleMini}
               aria-label={mini ? t('ctl.miniOff') : t('ctl.miniOn')}
@@ -1117,7 +1139,8 @@ export default function App() {
         lists={library.lists}
         activeListId={library.activeId}
         activeListName={library.activeName}
-        onSelect={playIndex}
+        onSelect={djMode ? loadFreeDeck : playIndex}
+        onLoadToDeck={djMode ? loadToDeck : undefined}
         onRemove={handleRemove}
         onMove={playlist.move}
         onMoveMany={playlist.moveMany}

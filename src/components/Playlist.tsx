@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import type { Track } from '../types'
 import type { SortKey } from '../hooks/usePlaylist'
 import { formatTime } from '../utils/format'
+import { TRACK_DRAG_TYPE } from '../utils/media'
+import type { DeckId } from '../audio/djDeck'
 import { useT } from '../i18n'
 import { Icon } from './Icon'
 import { ContextMenu, type MenuItem } from './ContextMenu'
@@ -36,6 +38,8 @@ interface Props {
   onMoveToList: (indices: number[], listId: string) => void
   onExportBackup: () => void
   onImportBackup: () => void
+  /** Solo en modo DJ: cargar la cancion en un plato. */
+  onLoadToDeck?: (index: number, deck: DeckId) => void
 }
 
 interface MenuState {
@@ -80,6 +84,7 @@ export function Playlist({
   onMoveToList,
   onExportBackup,
   onImportBackup,
+  onLoadToDeck,
 }: Props) {
   const { t } = useT()
   const [menu, setMenu] = useState<MenuState | null>(null)
@@ -153,7 +158,9 @@ export function Playlist({
     const indices = selected.has(track.id) ? selectedIndices : [index]
     if (!selected.has(track.id)) selectOnly(track.id)
     draggingRef.current = indices
-    e.dataTransfer.effectAllowed = 'move'
+    // Ademas de reordenar, se puede soltar en un plato del modo DJ.
+    e.dataTransfer.setData(TRACK_DRAG_TYPE, track.id)
+    e.dataTransfer.effectAllowed = 'copyMove'
   }
 
   const onDragOver = (e: React.DragEvent, index: number) => {
@@ -186,7 +193,12 @@ export function Playlist({
     const count = indices.length
     const many = count > 1
 
-    const items: MenuItem[] = [{ label: t('pl.play'), onClick: () => onSelect(index) }]
+    const items: MenuItem[] = onLoadToDeck
+      ? (['A', 'B'] as const).map((deck) => ({
+          label: t('dj.loadTo', { id: deck }),
+          onClick: () => onLoadToDeck(index, deck),
+        }))
+      : [{ label: t('pl.play'), onClick: () => onSelect(index) }]
     if (!many) {
       items.push(
         {

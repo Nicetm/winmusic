@@ -1,3 +1,15 @@
+/**
+ * Interpreta un tiempo escrito: "1:25", "1:02:30" o "85" (segundos).
+ * Devuelve null si el texto no es un tiempo valido.
+ */
+export function parseTime(text: string): number | null {
+  const parts = text.trim().split(':')
+  if (parts.length > 3 || parts.some((p) => !/^\d+$/.test(p))) return null
+  // Minutos y segundos tras ":" no pueden pasar de 59.
+  if (parts.slice(1).some((p) => Number(p) > 59)) return null
+  return parts.reduce((acc, p) => acc * 60 + Number(p), 0)
+}
+
 export function formatTime(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return '0:00'
   const total = Math.floor(seconds)

@@ -195,16 +195,23 @@ export function extractCover(filePath: string): Promise<Buffer | null> {
 /**
  * Convierte un stream remoto con video (YouTube) a WebM VP8 + Opus por stdout.
  * WebM se reproduce de forma fiable en streaming progresivo en Chromium; el
- * modo realtime de libvpx va muy por delante del tiempo real a 360p.
+ * modo realtime de libvpx va muy por delante del tiempo real a 480p o menos.
+ * `urls` es una sola URL con imagen y sonido, o la del video y la del audio
+ * por separado (asi las entrega YouTube).
  */
-export function extractVideoFromUrl(url: string, startSeconds = 0) {
+export function extractVideoFromUrl(urls: string[], startSeconds = 0) {
   const seekArgs = startSeconds > 0 ? ['-ss', startSeconds.toFixed(2)] : []
-  const args = [
+  const inputs = urls.flatMap((url) => [
     '-reconnect', '1',
     '-reconnect_streamed', '1',
     '-reconnect_delay_max', '5',
     ...seekArgs,
     '-i', url,
+  ])
+  const mapArgs = urls.length > 1 ? ['-map', '0:v:0', '-map', '1:a:0'] : []
+  const args = [
+    ...inputs,
+    ...mapArgs,
     '-c:v', 'libvpx',
     '-deadline', 'realtime',
     '-cpu-used', '8',

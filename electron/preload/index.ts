@@ -108,6 +108,7 @@ const api = {
 
   // --- Modo mini ---
   setMini: (mini: boolean): Promise<void> => ipcRenderer.invoke('window:setMini', mini),
+  setDj: (on: boolean): Promise<void> => ipcRenderer.invoke('window:setDj', on),
   saveAudio: (audio: AudioSave): void => ipcRenderer.send('state:saveAudio', audio),
 
   // --- Presets propios del ecualizador ---

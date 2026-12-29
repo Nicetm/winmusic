@@ -196,8 +196,63 @@ body {
   text-align: center;
 }
 
+.seekbar__time--btn {
+  padding: 1px 2px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  font-family: inherit;
+}
+
+.seekbar__time--btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.seekbar__edit {
+  width: 52px;
+  padding: 1px 3px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--bg-elev);
+  color: var(--text);
+  font: 11px var(--font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+  user-select: text;
+}
+
+.seekbar__edit.is-invalid {
+  border-color: #e5534b;
+}
+
+.seekbar__track {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 .seekbar__range {
   flex: 1;
+  min-width: 0;
+}
+
+/* Tiempo bajo el cursor, encima de la barra. */
+.seekbar__hover {
+  position: absolute;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-elev);
+  color: var(--accent);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .controls {
@@ -288,6 +343,13 @@ input[type='range']::-webkit-slider-thumb {
 
 input[type='range']:disabled {
   opacity: 0.4;
+}
+
+/* Todo lo que se puede pulsar muestra la mano (barras incluidas, no solo su punto). */
+button:not(:disabled),
+select:not(:disabled),
+input[type='range']:not(:disabled) {
+  cursor: pointer;
 }
 
 /* --- Playlist --- */
@@ -1548,4 +1610,448 @@ input.eq__slider::-webkit-slider-thumb {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* El atributo hidden gana a los display de cada componente. */
+[hidden] {
+  display: none !important;
+}
+
+/* --- Modo DJ --- */
+.dj {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  padding: 10px;
+  background: var(--stage-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.dj__deck {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg));
+}
+
+.dj__deck.is-dropping {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Pantalla: titulo, tiempos, tempo y progreso */
+.dj__screen {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #050607;
+  font-variant-numeric: tabular-nums;
+}
+
+.dj__screen-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dj__deck-id {
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-weight: 700;
+  text-shadow: 0 0 6px var(--accent);
+}
+
+.dj__title {
+  overflow: hidden;
+  color: #d7d7d7;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dj__screen-times {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0;
+  color: var(--accent);
+  font-size: 13px;
+  text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.dj__tempo-readout {
+  color: #8a8a8a;
+  font-size: 11px;
+  text-shadow: none;
+}
+
+.dj__tempo-readout.is-active {
+  color: var(--accent);
+}
+
+.dj__progress {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: #1d2023;
+  cursor: pointer;
+}
+
+.dj__progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+.dj__progress-cue {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  background: #ffb000;
+}
+
+/* Plato y fader de tempo */
+/* El vinilo queda al centro del plato; el tempo, centrado en el espacio derecho. */
+.dj__deck-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.dj__jog-col {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.dj__deck-body .dj__vslider--tempo {
+  grid-column: 3;
+  justify-self: center;
+}
+
+.dj__jog {
+  position: relative;
+  flex: 0 0 auto;
+  width: 170px;
+  height: 170px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #0c0d0f;
+  border: 2px solid color-mix(in srgb, var(--accent) 35%, #000);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
+  cursor: grab;
+  touch-action: none;
+}
+
+.dj__jog:active {
+  cursor: grabbing;
+}
+
+.dj__deck.is-playing .dj__jog {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--accent) 60%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Vinilo: surcos con gradientes y etiqueta al centro */
+.dj__platter {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #111 0 2px, #1b1b1b 2px 3px),
+    #111;
+  will-change: transform;
+}
+
+.dj__label {
+  position: absolute;
+  inset: 32%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent) center / cover;
+  color: #000;
+  box-shadow: 0 0 0 2px #000;
+}
+
+.dj__label::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #000;
+  position: absolute;
+}
+
+/* Marca para ver el giro */
+.dj__marker {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  width: 3px;
+  height: 14%;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+.dj__spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -12px 0 0 -12px;
+}
+
+/* Faders verticales (tempo y volumen de canal) */
+input.dj__vslider {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 22px;
+  padding: 0;
+  background: transparent;
+}
+
+input.dj__vslider::-webkit-slider-runnable-track {
+  width: 6px;
+  border-radius: 3px;
+  background: #1d2023;
+  box-shadow: inset 0 0 0 1px #000;
+}
+
+input.dj__vslider::-webkit-slider-thumb {
+  width: 22px;
+  height: 12px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #d0d0d0, #7a7a7a);
+  box-shadow: 0 0 6px var(--accent), inset 0 -2px 0 var(--accent);
+}
+
+input.dj__vslider--tempo {
+  height: 220px;
+}
+
+input.dj__vslider--volume {
+  height: 110px;
+}
+
+/* CUE y PLAY */
+.dj__transport {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.dj__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3a3d42, #15171a);
+  color: #d7d7d7;
+  font: 700 12px var(--font);
+  letter-spacing: 1px;
+}
+
+.dj__btn:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.dj__btn:disabled {
+  opacity: 0.4;
+}
+
+.dj__btn--cue {
+  color: #ffb000;
+}
+
+.dj__btn.is-active {
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+}
+
+/* Mixer central */
+.dj__mixer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg));
+}
+
+.dj__mixer-top {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.dj__exit {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.dj__channels {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.dj__channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Medidor y fader del canal, centrados bajo las perillas. */
+.dj__fader-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+/* El medidor va al costado sin correr el fader del eje de las perillas. */
+.dj__fader-row .vu {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  margin-right: 4px;
+}
+
+.dj__xfader {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+input.dj__crossfader {
+  flex: 1;
+  height: 6px;
+  background: #1d2023;
+}
+
+input.dj__crossfader::-webkit-slider-thumb {
+  width: 14px;
+  height: 22px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #7a7a7a, #d0d0d0, #7a7a7a);
+  box-shadow: 0 0 6px var(--accent), inset -2px 0 0 var(--accent);
+}
+
+/* Perillas */
+.knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 46px;
+}
+
+.knob__svg {
+  width: 38px;
+  height: 38px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.knob__track {
+  fill: none;
+  stroke: #2a2d31;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.knob__value {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px var(--accent));
+}
+
+.knob__body {
+  fill: #2a2d31;
+  stroke: #000;
+}
+
+.knob__pointer {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.knob__label {
+  color: var(--text-dim);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Medidor de nivel */
+.vu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 110px;
+  justify-content: space-between;
+}
+
+.vu__seg {
+  width: 6px;
+  flex: 1;
+  border-radius: 1px;
+  background: #2a2d31;
+}
+
+.vu__seg.is-on {
+  background: var(--accent);
+  box-shadow: 0 0 4px var(--accent);
+}
+
+.vu__seg--yellow.is-on {
+  background: #ffd000;
+  box-shadow: 0 0 4px #ffd000;
+}
+
+.vu__seg--red.is-on {
+  background: #ff3b30;
+  box-shadow: 0 0 4px #ff3b30;
 }

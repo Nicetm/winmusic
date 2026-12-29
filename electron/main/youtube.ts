@@ -122,15 +122,17 @@ export function searchYoutube(query: string, page = 1): Promise<YtSearchResult[]
   })
 }
 
-const streamCache = new Map<string, { url: string; ts: number }>()
+const streamCache = new Map<string, { urls: string[]; ts: number }>()
 const STREAM_TTL = 90 * 60 * 1000 // las URLs de googlevideo caducan; 90 min de margen
 
 /**
- * Resuelve la URL directa del stream de un video: solo audio o, con
- * `withVideo`, un formato con imagen y sonido. El player_client
- * android/web_embedded/tv evita el "Sign in to confirm you're not a bot".
+ * Resuelve las URL directas de un video: solo audio (una URL) o, con
+ * `withVideo`, imagen y sonido de hasta 480p, que YouTube entrega como dos
+ * URL separadas (video primero, audio despues). Se usan los clientes que
+ * yt-dlp elige por defecto: forzar otros dejo de funcionar cuando YouTube
+ * empezo a rechazarlos ("DRM protected", "format not available").
  */
-export function resolveStreamUrl(videoId: string, withVideo = false): Promise<string> {
+export function resolveStreamUrl(videoId: string, withVideo = false): Promise<string[]> {
   return new Promise((resolve, reject) => {
     if (!/^[A-Za-z0-9_-]{6,15}$/.test(videoId)) {
       reject(new Error('id invalido'))
@@ -139,16 +141,15 @@ export function resolveStreamUrl(videoId: string, withVideo = false): Promise<st
     const cacheKey = `${withVideo ? 'v' : 'a'}:${videoId}`
     const hit = streamCache.get(cacheKey)
     if (hit && Date.now() - hit.ts < STREAM_TTL) {
-      resolve(hit.url)
+      resolve(hit.urls)
       return
     }
     const bin = ytdlpPath()
     const args = [
-      '-f', withVideo ? 'best[vcodec!=none][acodec!=none]/best' : 'bestaudio/best',
+      '-f', withVideo ? 'bv*[height<=480]+ba/b[height<=480]/b' : 'bestaudio/best',
       '-g',
       '--no-warnings',
       '--no-playlist',
-      '--extractor-args', 'youtube:player_client=android,web_embedded,tv',
       `https://www.youtube.com/watch?v=${videoId}`,
     ]
     execFile(bin, args, { timeout: 25000, windowsHide: true }, (err, stdout, stderr) => {
@@ -156,13 +157,16 @@ export function resolveStreamUrl(videoId: string, withVideo = false): Promise<st
         reject(new Error((stderr || err.message || 'error').toString().split('\n')[0]))
         return
       }
-      const url = (stdout || '').trim().split('\n')[0]
-      if (!url || !/^https?:\/\//.test(url)) {
+      const urls = (stdout || '')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => /^https?:\/\//.test(l))
+      if (urls.length === 0) {
         reject(new Error('sin url'))
         return
       }
-      streamCache.set(cacheKey, { url, ts: Date.now() })
-      resolve(url)
+      streamCache.set(cacheKey, { urls, ts: Date.now() })
+      resolve(urls)
     })
   })
 }

@@ -8,6 +8,7 @@ import {
   Tray,
   Menu,
   shell,
+  screen,
 } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs/promises'
@@ -61,8 +62,8 @@ function persistWindowBounds(): void {
   // Minimizadas, las ventanas pueden reportar posiciones fuera de pantalla.
   if ([win, eqWin, searchWin].some((w) => w && !w.isDestroyed() && w.isMinimized())) return
   if (win && !win.isDestroyed()) {
-    // En modo mini se guarda el tamano normal, no la barra compacta.
-    state.windows.main = miniRestore ?? win.getBounds()
+    // En modo mini o DJ se guarda el tamano normal, no el del modo.
+    state.windows.main = miniRestore ?? djRestore ?? win.getBounds()
   }
   const eqAlive = eqWin && !eqWin.isDestroyed()
   state.windows.eq = {
@@ -102,6 +103,10 @@ let quitting = false
 // Bounds normales de la principal mientras esta en modo mini (null = normal).
 let miniRestore: Rect | null = null
 const MINI_HEIGHT = 118
+// Bounds normales de la principal mientras esta en modo DJ (null = normal).
+let djRestore: Rect | null = null
+const DJ_MIN_WIDTH = 880
+const DJ_MIN_HEIGHT = 640
 let tray: Tray | null = null
 
 /** Icono de la app: en dev en ./build, empaquetado en resources (extraResources). */
@@ -258,15 +263,16 @@ function streamProcess(proc: ReturnType<typeof transcodeToStream>, contentType: 
  * `startSeconds` permite adelantar reiniciando el stream desde ese punto.
  */
 async function serveYoutube(videoId: string, startSeconds: number, withVideo: boolean): Promise<Response> {
-  let streamUrl: string
+  let streamUrls: string[]
   try {
-    streamUrl = await resolveStreamUrl(videoId, withVideo)
-  } catch {
+    streamUrls = await resolveStreamUrl(videoId, withVideo)
+  } catch (err) {
+    console.error('[youtube] no se pudo resolver', videoId, err)
     return new Response('No se pudo resolver el video', { status: 502 })
   }
   return withVideo
-    ? streamProcess(extractVideoFromUrl(streamUrl, startSeconds), 'video/webm')
-    : streamProcess(extractAudioFromUrl(streamUrl, startSeconds), 'audio/mpeg')
+    ? streamProcess(extractVideoFromUrl(streamUrls, startSeconds), 'video/webm')
+    : streamProcess(extractAudioFromUrl(streamUrls[0], startSeconds), 'audio/mpeg')
 }
 
 function registerMediaProtocol(): void {
@@ -910,6 +916,29 @@ function registerIpc(): void {
     }
   })
 
+  // --- Modo DJ: la principal se agranda para los dos platos y el mixer ---
+  ipcMain.handle('window:setDj', (_e, on: boolean) => {
+    if (!win || win.isDestroyed()) return
+    if (on && !djRestore) {
+      if (win.isMaximized()) win.unmaximize()
+      djRestore = win.getBounds()
+      const area = screen.getDisplayMatching(djRestore).workArea
+      const width = Math.min(Math.max(djRestore.width, DJ_MIN_WIDTH), area.width)
+      const height = Math.min(Math.max(djRestore.height, DJ_MIN_HEIGHT), area.height)
+      // Si no cabe hacia la derecha, se corre a la izquierda dentro de la pantalla.
+      const x = Math.max(area.x, Math.min(djRestore.x, area.x + area.width - width))
+      const y = Math.max(area.y, Math.min(djRestore.y, area.y + area.height - height))
+      win.setMinimumSize(Math.min(DJ_MIN_WIDTH, area.width), Math.min(DJ_MIN_HEIGHT, area.height))
+      win.setBounds({ x, y, width, height })
+    } else if (!on && djRestore) {
+      const restore = djRestore
+      djRestore = null
+      win.setMinimumSize(360, 220)
+      win.setBounds(restore)
+    }
+    persistWindowBounds()
+  })
+
   // --- Modo mini: barra compacta siempre visible ---
   ipcMain.handle('window:setMini', (_e, mini: boolean) => {
     if (!win || win.isDestroyed()) return
@@ -1046,10 +1075,19 @@ function linkMinimize(w: BrowserWindow): void {
   w.on('restore', () => {
     if (!isSyncing()) restoreGroup()
   })
-  // Respaldo: al levantar una ventana desde la barra de tareas Windows no
-  // siempre emite 'restore', pero la ventana si recibe el foco.
+  // Al activar cualquier ventana (barra de tareas, clic, Alt+Tab) las demas
+  // pasan al frente con ella; si no, quedaban detras de otras aplicaciones.
+  // Tambien cubre el caso en que Windows no emite 'restore' al levantar una
+  // ventana minimizada desde la barra de tareas.
   w.on('focus', () => {
-    if (!isSyncing() && others().some((o) => o.isMinimized())) restoreGroup()
+    if (isSyncing()) return
+    if (others().some((o) => o.isMinimized())) {
+      restoreGroup()
+      return
+    }
+    // moveTop no activa las otras ventanas: no generan 'focus' ni bucles.
+    for (const o of others()) if (o.isVisible()) o.moveTop()
+    w.moveTop()
   })
 
   // En Windows el evento 'restore' de Electron puede llegar tarde o no llegar

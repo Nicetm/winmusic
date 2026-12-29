@@ -21,6 +21,7 @@ Desde la versión 1.2.0 la app se actualiza sola: al abrirse busca una versión 
 - **Listas**: varias listas con nombre, búsqueda, ordenar por nombre o duración, arrastrar para reordenar, selección múltiple (Ctrl / Mayús + clic), mover o copiar canciones entre listas, importar y exportar `.m3u`. Se pueden arrastrar archivos y carpetas a la ventana.
 - **Ecualizador** de 10 bandas con presets y presets propios, en ventana propia.
 - **Fundido cruzado** entre canciones, **velocidad** de 0,5x a 2x y **temporizador** para apagar la música.
+- **Modo DJ** (prototipo): dos platos con vinilo, crossfader y mixer con ganancia, ecualizador de 3 bandas, filtro y tempo ±8 % por canal. Las canciones se arrastran desde la lista a cada plato.
 - **Retoma** la última canción donde quedó al volver a abrir la app.
 - **Idiomas**: español e inglés (en "Acerca de").
 - **Visualizador** con cuatro modos (clic sobre el gráfico para cambiar) y colores arcoíris en toda la app.

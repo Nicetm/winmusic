@@ -34,6 +34,7 @@ export type IconName =
   | 'trash'
   | 'subtitles'
   | 'timer'
+  | 'dj'
   | 'speed'
 
 interface Props {
@@ -49,7 +50,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   prev: <path d="M6 6h2v12H6zM20 6v12L9 12z" />,
   next: <path d="M16 6h2v12h-2zM4 6l11 6L4 18z" />,
   shuffle: (
-    <path d="M17 3l4 4-4 4v-3h-2.5l-2.3 2.6-2-2.3L13 5h4V3zM3 7h3.5l10 11H21v-3l4 4-4 4v-3h-5.5L5 9H3V7z" />
+    <path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />
   ),
   repeat: (
     <path d="M7 7h10v3l5-4-5-4v3H5v6h2V7zm10 10H7v-3l-5 4 5 4v-3h12v-6h-2v4z" />
@@ -126,6 +127,15 @@ const PATHS: Record<IconName, React.ReactNode> = {
       fillRule="evenodd"
       d="M3 5h18v14H3V5zm2 2v10h14V7H5zm2 5h4v2H7v-2zm6 0h4v2h-4v-2zm-6-3h10v2H7V9z"
     />
+  ),
+  dj: (
+    <>
+      <path
+        fillRule="evenodd"
+        d="M10 4a8 8 0 110 16 8 8 0 010-16zm0 2a6 6 0 100 12 6 6 0 000-12zm0 3a3 3 0 110 6 3 3 0 010-6zm0 2a1 1 0 100 2 1 1 0 000-2z"
+      />
+      <path d="M19 2h2v9l-3.4 4.6-1.6-1.2 3-4V2z" />
+    </>
   ),
   timer: (
     <path
