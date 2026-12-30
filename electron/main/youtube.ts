@@ -5,16 +5,33 @@ import { app } from 'electron'
 
 /**
  * Binario incluido con la app: en desarrollo vive en ./bin, y empaquetado se
- * copia a process.resourcesPath/bin via extraResources.
+ * copia a process.resourcesPath/bin via extraResources. null si no esta.
  */
+function bundledBinary(name: string): string | null {
+  const candidates = [
+    path.join(app.getAppPath(), 'bin', name),
+    path.join(process.cwd(), 'bin', name),
+    path.join(process.resourcesPath || '', 'bin', name),
+  ]
+  return candidates.find((p) => fs.existsSync(p)) ?? null
+}
+
 function bundledYtdlpPath(): string {
-  const dev = path.join(app.getAppPath(), 'bin', 'yt-dlp.exe')
-  if (fs.existsSync(dev)) return dev
-  const devRoot = path.join(process.cwd(), 'bin', 'yt-dlp.exe')
-  if (fs.existsSync(devRoot)) return devRoot
-  const packed = path.join(process.resourcesPath || '', 'bin', 'yt-dlp.exe')
-  if (fs.existsSync(packed)) return packed
-  return 'yt-dlp'
+  return bundledBinary('yt-dlp.exe') ?? 'yt-dlp'
+}
+
+/**
+ * YouTube exige resolver desafios de JavaScript para entregar URLs que no
+ * respondan 403. yt-dlp los resuelve con un runtime externo; se incluye
+ * QuickJS-NG (2 MB). Deno, el recomendado, entregaba URLs rechazadas.
+ */
+function jsRuntimeArgs(): string[] {
+  const qjs = bundledBinary('qjs.exe')
+  if (!qjs) {
+    console.warn('[yt-dlp] no se encontro qjs.exe: YouTube puede rechazar los streams')
+    return []
+  }
+  return ['--js-runtimes', `quickjs:${qjs}`]
 }
 
 /** Copia del usuario (userData), que es la que se puede actualizar. */
@@ -131,28 +148,41 @@ const STREAM_TTL = 90 * 60 * 1000 // las URLs de googlevideo caducan; 90 min de 
  * URL separadas (video primero, audio despues). Se usan los clientes que
  * yt-dlp elige por defecto: forzar otros dejo de funcionar cuando YouTube
  * empezo a rechazarlos ("DRM protected", "format not available").
+ * Las URLs se guardan 90 min y las resoluciones en curso se comparten.
  */
 export function resolveStreamUrl(videoId: string, withVideo = false): Promise<string[]> {
+  if (!/^[A-Za-z0-9_-]{6,15}$/.test(videoId)) return Promise.reject(new Error('id invalido'))
+  const cacheKey = `${withVideo ? 'v' : 'a'}:${videoId}`
+  const hit = streamCache.get(cacheKey)
+  if (hit && Date.now() - hit.ts < STREAM_TTL) return Promise.resolve(hit.urls)
+  // Resolver tarda ~15 s: si ya hay una en curso (p.ej. la precarga de la
+  // siguiente cancion), se espera esa en vez de lanzar otra.
+  const pending = pendingResolves.get(cacheKey)
+  if (pending) return pending
+  const promise = runResolve(videoId, withVideo).then((urls) => {
+    streamCache.set(cacheKey, { urls, ts: Date.now() })
+    return urls
+  })
+  pendingResolves.set(cacheKey, promise)
+  const clear = () => pendingResolves.delete(cacheKey)
+  promise.then(clear, clear)
+  return promise
+}
+
+const pendingResolves = new Map<string, Promise<string[]>>()
+
+function runResolve(videoId: string, withVideo: boolean): Promise<string[]> {
   return new Promise((resolve, reject) => {
-    if (!/^[A-Za-z0-9_-]{6,15}$/.test(videoId)) {
-      reject(new Error('id invalido'))
-      return
-    }
-    const cacheKey = `${withVideo ? 'v' : 'a'}:${videoId}`
-    const hit = streamCache.get(cacheKey)
-    if (hit && Date.now() - hit.ts < STREAM_TTL) {
-      resolve(hit.urls)
-      return
-    }
     const bin = ytdlpPath()
     const args = [
       '-f', withVideo ? 'bv*[height<=480]+ba/b[height<=480]/b' : 'bestaudio/best',
       '-g',
       '--no-warnings',
       '--no-playlist',
+      ...jsRuntimeArgs(),
       `https://www.youtube.com/watch?v=${videoId}`,
     ]
-    execFile(bin, args, { timeout: 25000, windowsHide: true }, (err, stdout, stderr) => {
+    execFile(bin, args, { timeout: 60000, windowsHide: true }, (err, stdout, stderr) => {
       if (err) {
         reject(new Error((stderr || err.message || 'error').toString().split('\n')[0]))
         return
@@ -165,7 +195,6 @@ export function resolveStreamUrl(videoId: string, withVideo = false): Promise<st
         reject(new Error('sin url'))
         return
       }
-      streamCache.set(cacheKey, { urls, ts: Date.now() })
       resolve(urls)
     })
   })

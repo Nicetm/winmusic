@@ -218,8 +218,13 @@ function serveDirect(filePath: string, size: number, rangeHeader: string | null)
  * `closed` evita cerrar dos veces el controlador ("Invalid state").
  */
 function streamProcess(proc: ReturnType<typeof transcodeToStream>, contentType: string): Response {
-  proc.stderr.on('data', () => {
-    // ffmpeg escribe progreso en stderr; se ignora salvo depuracion.
+  // ffmpeg escribe en stderr; se guarda el final para informar si falla.
+  let stderrTail = ''
+  proc.stderr.on('data', (d: Buffer) => {
+    stderrTail = (stderrTail + d.toString()).slice(-2000)
+  })
+  proc.on('close', (code, signal) => {
+    if (code !== 0 && signal !== 'SIGKILL') console.error(`[ffmpeg] salio con codigo ${code}:`, stderrTail.trim())
   })
   let closed = false
   const reader = (Readable.toWeb(proc.stdout) as ReadableStream<Uint8Array>).getReader()
@@ -784,6 +789,12 @@ function registerIpc(): void {
 
   ipcMain.handle('youtube:search', async (_e, query: string, page: number) => {
     return searchYoutube(query, page)
+  })
+  // Resuelve de antemano el stream de la siguiente cancion (tarda varios segundos).
+  ipcMain.on('youtube:prefetch', (_e, videoId: string, withVideo: boolean) => {
+    resolveStreamUrl(String(videoId), !!withVideo).catch((err) =>
+      console.warn('[youtube] no se pudo precargar', videoId, err),
+    )
   })
 
   // --- Datos de la cancion y letras ---

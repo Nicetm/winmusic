@@ -6,7 +6,7 @@ by @softkey 2027
 
 ## Descarga
 
-El instalador está en [Releases](https://github.com/Nicetm/winmusic/releases/latest). Incluye todo lo necesario (ffmpeg, ffprobe y yt-dlp): no hay que instalar nada aparte.
+El instalador está en [Releases](https://github.com/Nicetm/winmusic/releases/latest). Incluye todo lo necesario (ffmpeg, ffprobe, yt-dlp y QuickJS): no hay que instalar nada aparte.
 
 El instalador no está firmado, así que Windows SmartScreen puede mostrar un aviso. Para seguir: **Más información → Ejecutar de todas formas**.
 
@@ -87,6 +87,7 @@ La configuración del usuario se guarda en `%APPDATA%\winmusic\winmusic-state.js
 ## Componentes de terceros
 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp): búsqueda y streams de YouTube.
+- [QuickJS-NG](https://github.com/quickjs-ng/quickjs) (MIT): runtime de JavaScript que yt-dlp usa para resolver los desafíos de YouTube.
 - [FFmpeg](https://ffmpeg.org), vía `ffmpeg-static` y `ffprobe-static`: conversión de formatos y lectura de etiquetas.
 - [LRCLIB](https://lrclib.net): letras sincronizadas.
 

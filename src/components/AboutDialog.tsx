@@ -49,6 +49,7 @@ const COMPONENTS: Array<{ name: Label; license: Label; url: string }> = [
     url: 'https://ffmpeg.org/legal.html',
   },
   { name: { text: 'yt-dlp' }, license: { text: 'Unlicense' }, url: 'https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE' },
+  { name: { text: 'QuickJS-NG' }, license: { text: 'MIT' }, url: 'https://github.com/quickjs-ng/quickjs/blob/master/LICENSE' },
   { name: { key: 'about.lrclibName' }, license: { key: 'about.lrclibTerms' }, url: 'https://lrclib.net' },
 ]
 

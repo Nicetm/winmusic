@@ -145,6 +145,8 @@ const api = {
   // --- YouTube ---
   youtubeSearch: (query: string, page = 1): Promise<YtSearchResult[]> =>
     ipcRenderer.invoke('youtube:search', query, page),
+  youtubePrefetch: (videoId: string, withVideo: boolean): void =>
+    ipcRenderer.send('youtube:prefetch', videoId, withVideo),
 
   // --- Ventana de busqueda ---
   toggleSearchWindow: (): Promise<void> =>

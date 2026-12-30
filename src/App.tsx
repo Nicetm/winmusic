@@ -677,6 +677,18 @@ export default function App() {
     engineFadeTo,
   ])
 
+  // Precarga: cuando la cancion actual ya suena, se resuelve la siguiente de
+  // YouTube para que empiece sin esperar. En aleatorio no se sabe cual sera.
+  const { tracks: listTracks, currentIndex: listIndex, shuffle, repeat } = playlist
+  useEffect(() => {
+    if (loading || !current || shuffle || repeat === 'one' || listIndex < 0) return
+    const nextIndex = listIndex + 1 < listTracks.length ? listIndex + 1 : repeat === 'all' ? 0 : -1
+    const next = listTracks[nextIndex]
+    if (next?.source === 'youtube' && next.videoId && next.id !== current.id) {
+      window.winmusic.youtubePrefetch(next.videoId, next.kind === 'video')
+    }
+  }, [loading, current, shuffle, repeat, listIndex, listTracks])
+
   const cycleFade = useCallback(() => {
     setFadeSeconds((s) => FADE_STEPS[(FADE_STEPS.indexOf(s) + 1) % FADE_STEPS.length])
   }, [])
