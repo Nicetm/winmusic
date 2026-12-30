@@ -31,11 +31,6 @@ const es = {
   'upd.downloading': 'Descargando versión {v}…',
   'upd.latest': 'Ya tienes la última versión',
   'upd.failed': 'No se pudo buscar actualizaciones',
-  'upd.readyTitle': 'Actualización lista',
-  'upd.readyMessage': 'winMusic {v} está lista para instalar.',
-  'upd.readyDetail': 'Se instalará al reiniciar. Si eliges "Más tarde", se instalará al cerrar la app.',
-  'upd.restart': 'Reiniciar ahora',
-  'upd.later': 'Más tarde',
   'upd.devOnly': 'Las actualizaciones solo funcionan en la app instalada',
   'upd.checking': 'Buscando actualizaciones…',
 } as const
@@ -72,11 +67,6 @@ const en: Record<MainKey, string> = {
   'upd.downloading': 'Downloading version {v}…',
   'upd.latest': 'You already have the latest version',
   'upd.failed': 'Could not check for updates',
-  'upd.readyTitle': 'Update ready',
-  'upd.readyMessage': 'winMusic {v} is ready to install.',
-  'upd.readyDetail': 'It will be installed on restart. If you choose "Later", it will be installed when you close the app.',
-  'upd.restart': 'Restart now',
-  'upd.later': 'Later',
   'upd.devOnly': 'Updates only work in the installed app',
   'upd.checking': 'Checking for updates…',
 }

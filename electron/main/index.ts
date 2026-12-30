@@ -27,7 +27,7 @@ import { searchYoutube, resolveStreamUrl, prepareYtdlp } from './youtube'
 import { fetchLyrics, type LyricsQuery } from './lyrics'
 import { exportM3u, importM3u, type M3uTrack } from './m3u'
 import { computeSnap, areAdjacent, DOCK_GAP, type Rect } from './windows'
-import { initUpdater, checkForUpdatesManually } from './updater'
+import { initUpdater, checkForUpdatesManually, installUpdateNow } from './updater'
 import { setMainLang, tr, type Lang } from './i18n'
 import { findSiblingSubtitles, readSubtitles, SUBTITLE_EXT } from './subtitles'
 import type { MediaCommand } from '../preload'
@@ -737,6 +737,7 @@ function registerIpc(): void {
     if (parsed.protocol === 'https:') void shell.openExternal(parsed.toString())
   })
   ipcMain.handle('app:checkUpdates', () => checkForUpdatesManually())
+  ipcMain.handle('app:installUpdate', () => installUpdateNow())
 
   ipcMain.handle('windows:getOpenState', () => ({
     eq: openState.eq,

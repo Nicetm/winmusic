@@ -122,6 +122,12 @@ const api = {
   // --- Acerca de ---
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('app:openExternal', url),
   checkForUpdates: (): Promise<void> => ipcRenderer.invoke('app:checkUpdates'),
+  installUpdate: (): Promise<void> => ipcRenderer.invoke('app:installUpdate'),
+  onUpdateReady: (cb: (version: string) => void): (() => void) => {
+    const handler = (_e: unknown, version: string) => cb(version)
+    ipcRenderer.on('app:updateReady', handler)
+    return () => ipcRenderer.removeListener('app:updateReady', handler)
+  },
   onShowAbout: (cb: () => void): (() => void) => {
     const handler = () => cb()
     ipcRenderer.on('app:showAbout', handler)

@@ -1,4 +1,4 @@
-import { app, dialog, type BrowserWindow } from 'electron'
+import { app, type BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { tr } from './i18n'
 
@@ -37,23 +37,19 @@ export function initUpdater(options: { notify: Notify; getWindow: () => BrowserW
     manualCheck = false
   })
 
-  autoUpdater.on('update-downloaded', async (info) => {
+  // El aviso lo muestra la interfaz con los colores de la app; si la elige
+  // "Mas tarde", autoInstallOnAppQuit la instala al cerrar.
+  autoUpdater.on('update-downloaded', (info) => {
     manualCheck = false
-    const win = getWindow()
-    const box = {
-      type: 'info' as const,
-      title: tr('upd.readyTitle'),
-      message: tr('upd.readyMessage', { v: info.version }),
-      detail: tr('upd.readyDetail'),
-      buttons: [tr('upd.restart'), tr('upd.later')],
-      defaultId: 0,
-      cancelId: 1,
-    }
-    const { response } = win ? await dialog.showMessageBox(win, box) : await dialog.showMessageBox(box)
-    if (response === 0) autoUpdater.quitAndInstall()
+    getWindow()?.webContents.send('app:updateReady', info.version)
   })
 
   void autoUpdater.checkForUpdates().catch(() => undefined)
+}
+
+/** Reinicia e instala la version ya descargada (boton "Reiniciar ahora"). */
+export function installUpdateNow(): void {
+  if (app.isPackaged) autoUpdater.quitAndInstall()
 }
 
 /** Busqueda manual (menu de la bandeja). */

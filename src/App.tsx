@@ -12,6 +12,7 @@ import { Icon } from './components/Icon'
 import { createId } from './utils/id'
 import { NowPlaying } from './components/NowPlaying'
 import { AboutDialog } from './components/AboutDialog'
+import { UpdateDialog } from './components/UpdateDialog'
 import { LyricsView, type LyricsState } from './components/LyricsView'
 import type { Track, RepeatMode } from './types'
 import type {
@@ -81,6 +82,9 @@ export default function App() {
   const [showAbout, setShowAbout] = useState(false)
   // El menu de la bandeja tambien abre "Acerca de".
   useEffect(() => window.winmusic.onShowAbout(() => setShowAbout(true)), [])
+  // Version nueva ya descargada: se pregunta si reiniciar para instalarla.
+  const [updateVersion, setUpdateVersion] = useState<string | null>(null)
+  useEffect(() => window.winmusic.onUpdateReady(setUpdateVersion), [])
   // La bandeja y los dialogos nativos usan el mismo idioma que la interfaz.
   useEffect(() => window.winmusic.setLanguage(lang), [lang])
   const [lyrics, setLyrics] = useState<LyricsState>({ status: 'loading' })
@@ -1191,6 +1195,8 @@ export default function App() {
       />
 
       {showAbout && <AboutDialog version={__APP_VERSION__} onClose={() => setShowAbout(false)} />}
+
+      {updateVersion && <UpdateDialog version={updateVersion} onClose={() => setUpdateVersion(null)} />}
     </div>
   )
 }

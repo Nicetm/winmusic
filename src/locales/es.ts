@@ -111,6 +111,13 @@ export const es = {
   'pl.renameListTitle': 'Nuevo nombre de la lista',
   'pl.create': 'Crear',
 
+  // Actualizacion descargada
+  'upd.readyTitle': 'Actualización lista',
+  'upd.readyMessage': 'winMusic {v} está lista para instalar.',
+  'upd.readyDetail': 'Se instalará al reiniciar. Si eliges "Más tarde", se instalará al cerrar la app.',
+  'upd.restart': 'Reiniciar ahora',
+  'upd.later': 'Más tarde',
+
   // Dialogos comunes
   'dlg.cancel': 'Cancelar',
   'dlg.save': 'Guardar',

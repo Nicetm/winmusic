@@ -107,6 +107,12 @@ export const en: Record<MessageKey, string> = {
   'pl.renameListTitle': 'New playlist name',
   'pl.create': 'Create',
 
+  'upd.readyTitle': 'Update ready',
+  'upd.readyMessage': 'winMusic {v} is ready to install.',
+  'upd.readyDetail': 'It will be installed on restart. If you choose "Later", it will be installed when you close the app.',
+  'upd.restart': 'Restart now',
+  'upd.later': 'Later',
+
   'dlg.cancel': 'Cancel',
   'dlg.save': 'Save',
   'dlg.close': 'Close',
